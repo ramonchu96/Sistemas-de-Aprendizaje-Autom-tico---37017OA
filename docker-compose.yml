@@ -1,0 +1,47 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver_local
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "TuPasswordSegura123!"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+      - ./db:/docker-entrypoint-initdb.d
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fastapi_sqlserver_api
+    depends_on:
+      - sqlserver
+    environment:
+      DB_SERVER: sqlserver,1433
+      DB_NAME: PlataformaEducativaRecomendador
+      DB_USER: sa
+      DB_PASSWORD: TuPasswordSegura123!
+      DB_DRIVER: ODBC Driver 18 for SQL Server
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    container_name: streamlit_recomendador
+    depends_on:
+      - api
+    environment:
+      API_BASE_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
